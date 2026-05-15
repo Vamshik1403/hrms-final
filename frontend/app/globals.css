@@ -113,6 +113,14 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Prevent Radix UI scroll-lock from shifting layout.
+     react-remove-scroll adds padding-right to body when locking scroll.
+     Since html { overflow-y: scroll } keeps the scrollbar always visible,
+     that padding-right only causes a layout shift — zero it out. */
+  body[data-scroll-locked] {
+    padding-right: 0 !important;
+    margin-right: 0 !important;
+  }
 }
 
 /* ── Sidebar icon‑collapse mode ── */

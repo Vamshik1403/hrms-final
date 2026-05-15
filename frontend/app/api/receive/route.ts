@@ -19,6 +19,7 @@ async function handleRequest(req: NextRequest) {
       url.searchParams.get("serial");
 
     const table = url.searchParams.get("table");
+    const normalizedTable = table?.trim().toUpperCase();
     const body = await req.text();
 
     const ip =
@@ -44,7 +45,7 @@ async function handleRequest(req: NextRequest) {
     // 2. Payload validation
     if (body.length > 10000) return OK();
     if (body.length < 5) return OK();
-    if (table !== "ATTLOG") return OK();
+    if (normalizedTable !== "ATTLOG") return OK();
 
     // 3. Reject suspicious payloads
     const upper = body.toUpperCase();
@@ -101,7 +102,7 @@ async function handleRequest(req: NextRequest) {
     }
 
     console.log("BODY:", body);
-    console.log("TABLE:", table);
+    console.log("TABLE:", normalizedTable);
     console.log("SN:", sn);
     console.log("LOG_TYPE:", logType);
     console.log("USER_ID:", userId);

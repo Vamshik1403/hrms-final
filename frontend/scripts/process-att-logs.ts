@@ -1,6 +1,6 @@
 const { Pool } = require('pg');
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '../../.env') });
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 // Debug levels
 const DEBUG = {
@@ -105,7 +105,7 @@ async function processAttendanceLogs(): Promise<ProcessResult> {
   try {
     log(DEBUG.INFO, "🚀 Starting attendance logs processing...");
     
-    // Step 1: Create process_att_logs table if not exists with VARCHAR punch_time
+    // Step 1: Create process_att_logs table if not exists
     log(DEBUG.DEBUG, "Creating process_att_logs table...");
     
     await pool.query(`
@@ -114,7 +114,7 @@ async function processAttendanceLogs(): Promise<ProcessResult> {
           device_sn VARCHAR(100),
           user_id VARCHAR(50),
           username VARCHAR(255),
-          punch_time VARCHAR(50),
+          punch_time TIMESTAMP,
           company_name VARCHAR(255),
           branch_name VARCHAR(255),
           department_name VARCHAR(255),
@@ -136,8 +136,8 @@ async function processAttendanceLogs(): Promise<ProcessResult> {
       await pool.query(`ALTER TABLE process_att_logs ADD COLUMN IF NOT EXISTS auth_type VARCHAR(20)`);
       await pool.query(`ALTER TABLE process_att_logs ALTER COLUMN status SET DEFAULT '0'`);
       
-      // Ensure punch_time is VARCHAR (convert if it's TIMESTAMP)
-      await pool.query(`ALTER TABLE process_att_logs ALTER COLUMN punch_time TYPE VARCHAR(50)`);
+      // Keep punch_time as TIMESTAMP to match Prisma DateTime model
+      await pool.query(`ALTER TABLE process_att_logs ALTER COLUMN punch_time TYPE TIMESTAMP USING punch_time::timestamp`);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err);
       log(DEBUG.DEBUG, "Columns already exist or couldn't be added: " + errorMessage);

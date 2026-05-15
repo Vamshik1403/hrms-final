@@ -6,7 +6,8 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "lint": "next lint"
+    "lint": "next lint",
+    "process:att": "ts-node --skipProject --transpile-only --compiler-options '{\"module\":\"Node16\",\"target\":\"es2020\",\"moduleResolution\":\"node16\",\"ignoreDeprecations\":\"6.0\"}' scripts/process-att-logs.ts"
   },
   "dependencies": {
     "@iconify/react": "^6.0.1",
@@ -21,7 +22,6 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@tanstack/react-virtual": "^3.13.24",
-    "@types/node": "^20.0.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "autoprefixer": "^10.4.0",
@@ -50,9 +50,11 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@types/node": "^25.8.0",
     "@types/pg": "^8.20.0",
     "eslint": "^8.0.0",
     "eslint-config-next": "14.0.0",
-    "typescript": "^6.0.2"
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3"
   }
 }

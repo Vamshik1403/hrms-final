@@ -596,6 +596,10 @@ export function ManageEmployeesManagement() {
   const tokenVerifierDevTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tokenVerifierDevRef = useRef<HTMLDivElement>(null);
 
+  // For Attendance + Token Register (AT+TR) Combined Device Mapping
+  const [combinedDevMapForm, setCombinedDevMapForm] = useState<TokenDevMapForm[]>([]);
+  const [originalCombinedDevMapIds, setOriginalCombinedDevMapIds] = useState<ID[]>([]);
+
   // Linked Employees state
   const [linkedEmployees, setLinkedEmployees] = useState<{ id: ID; employeeFirstName?: string | null; employeeLastName?: string | null; employeeID?: string | null }[]>([]);
   const [linkedEmpSearch, setLinkedEmpSearch] = useState("");
@@ -1012,6 +1016,21 @@ const removeTokenVerifierDevMap = (lid: string) => setTokenVerifierDevMapForm(p 
 
 const updateTokenVerifierDevMap = (lid: string, key: keyof TokenDevMapForm, val: string) =>
   setTokenVerifierDevMapForm(p => p.map(x => x._localId === lid ? { ...x, [key]: val } : x));
+
+// AT+TR Combined device helpers
+const addCombinedDevMapEntry = () => setCombinedDevMapForm(p => [...p, {
+  _localId: uid(),
+  deviceID: "",
+  deviceEmpCode: "",
+  deviceName: "",
+  deviceType: "AT+TR",
+  _devAutocomplete: "",
+}]);
+
+const removeCombinedDevMapEntry = (lid: string) => setCombinedDevMapForm(p => p.filter(x => x._localId !== lid));
+
+const updateCombinedDevMapEntry = (lid: string, key: keyof TokenDevMapForm, val: string) =>
+  setCombinedDevMapForm(p => p.map(x => x._localId === lid ? { ...x, [key]: val } : x));
 
 const runFetchTokenVerifierDevices = (q: string) => {
   if (tokenVerifierDevTimerRef.current) clearTimeout(tokenVerifierDevTimerRef.current);
@@ -1844,6 +1863,7 @@ const addCombinedDevMap = () => {
     });
     setTokenDevMapForm([]);
     setTokenVerifierDevMapForm([]);
+    setCombinedDevMapForm([]);
     setHasMultiTypeDevices(false);
     setCombinedDevList([]);
     setLinkedEmployees([]);
@@ -1876,6 +1896,7 @@ const addCombinedDevMap = () => {
     setOriginalDevMapIds([]);
     setOriginalTokenDevMapIds([]);
     setOriginalTokenVerifierDevMapIds([]);
+    setOriginalCombinedDevMapIds([]);
     setEditingRow(null);
     setSpList([]);
     setCoList([]);
@@ -2205,6 +2226,16 @@ const addCombinedDevMap = () => {
           authType: d.authType || undefined,
         }));
 
+      // AT+TR combined device entries also go into empDeviceMapping for attendance
+      const combinedDevicesForAtt = combinedDevMapForm
+        .filter(d => !!d.deviceID)
+        .map(d => ({
+          id: undefined as number | undefined,
+          deviceID: Number(d.deviceID),
+          deviceEmpCode: d.deviceEmpCode || undefined,
+          authType: d.authType || undefined,
+        }));
+
       // Token register devices
       const tokenDevicesFromForm = tokenDevMapForm
         .filter(d => !!d.deviceID)
@@ -2227,7 +2258,18 @@ const addCombinedDevMap = () => {
           deviceType: "TV",
         }));
 
-      const tokenDevices = [...tokenDevicesFromForm, ...tokenVerifierDevicesFromForm];
+      // AT+TR combined devices also go into tokenDeviceMapping for token registration
+      const combinedDevicesForToken = combinedDevMapForm
+        .filter(d => !!d.deviceID)
+        .map(d => ({
+          id: d.id,
+          deviceID: d.deviceID ? Number(d.deviceID) : undefined,
+          deviceEmpCode: d.deviceEmpCode || undefined,
+          authType: d.authType || undefined,
+          deviceType: "AT+TR",
+        }));
+
+      const tokenDevices = [...tokenDevicesFromForm, ...tokenVerifierDevicesFromForm, ...combinedDevicesForToken];
 
       const bankDetails = formData.bankDetailsForm.map(b => ({
         id: b.id,
@@ -2357,7 +2399,7 @@ const addCombinedDevMap = () => {
 
         edu,
         exp,
-        devices,
+        devices: [...devices, ...combinedDevicesForAtt],
         tokenDevices,
         bankDetails,
         empDesignations,
@@ -2374,7 +2416,7 @@ const addCombinedDevMap = () => {
           eduIdsToDelete: originalEduIds.filter(id => !eduRemaining.has(id)),
           expIdsToDelete: originalExpIds.filter(id => !expRemaining.has(id)),
           deviceMapIdsToDelete: originalDevMapIds.filter(id => !devRemaining.has(id)),
-          tokenDeviceMapIdsToDelete: [...originalTokenDevMapIds, ...originalTokenVerifierDevMapIds].filter(id => !tokenDevRemaining.has(id)),
+          tokenDeviceMapIdsToDelete: [...originalTokenDevMapIds, ...originalTokenVerifierDevMapIds, ...originalCombinedDevMapIds].filter(id => !tokenDevRemaining.has(id)),
           bankDetailsIdsToDelete: originalBankDetailIds.filter(id => !bankRemaining.has(id)),
           empDesignationIdsToDelete: originalEmpDesignationIds.filter(id => !empDesgRemaining.has(id)),
           empBranchIdsToDelete: originalEmpBranchIds.filter(id => !empBranchRemaining.has(id)),
@@ -2481,9 +2523,12 @@ const addCombinedDevMap = () => {
       _devAutocomplete: d.device?.deviceName ?? d.deviceName ?? "",
     }));
 
-    // Token register devices from tokenDeviceMapping (TR only)
+    // Token register devices from tokenDeviceMapping (TR only, excluding AT+TR)
     const tokenDevMapForm: TokenDevMapForm[] = (freshData.tokenDeviceMapping ?? [])
-      .filter((d: any) => (d.device?.deviceType ?? d.deviceType ?? "TR") !== "TV")
+      .filter((d: any) => {
+        const dt = d.device?.deviceType ?? d.deviceType ?? "TR";
+        return dt !== "TV" && !dt.includes('+');
+      })
       .map((d: any) => ({
         id: d.id,
         _localId: uid(),
@@ -2491,6 +2536,23 @@ const addCombinedDevMap = () => {
         deviceEmpCode: d.deviceEmpCode ?? "",
         deviceName: d.device?.deviceName ?? d.deviceName ?? "",
         deviceType: d.device?.deviceType ?? "TR",
+        authType: d.authType ?? "",
+        _devAutocomplete: d.device?.deviceName ?? d.deviceName ?? "",
+      }));
+
+    // AT+TR combined devices from tokenDeviceMapping
+    const combinedDevMapFormData: TokenDevMapForm[] = (freshData.tokenDeviceMapping ?? [])
+      .filter((d: any) => {
+        const dt = d.device?.deviceType ?? d.deviceType ?? "";
+        return dt.includes('+');
+      })
+      .map((d: any) => ({
+        id: d.id,
+        _localId: uid(),
+        deviceID: (d.deviceID ?? "").toString(),
+        deviceEmpCode: d.deviceEmpCode ?? "",
+        deviceName: d.device?.deviceName ?? d.deviceName ?? "",
+        deviceType: d.device?.deviceType ?? "AT+TR",
         authType: d.authType ?? "",
         _devAutocomplete: d.device?.deviceName ?? d.deviceName ?? "",
       }));
@@ -2655,6 +2717,10 @@ const addCombinedDevMap = () => {
     // Set token verifier device mapping state
     setTokenVerifierDevMapForm(tokenVerifierDevMapFormData);
     setOriginalTokenVerifierDevMapIds(tokenVerifierDevMapFormData.filter(x => x.id != null).map(x => x.id!));
+
+    // Set AT+TR combined device mapping state
+    setCombinedDevMapForm(combinedDevMapFormData);
+    setOriginalCombinedDevMapIds(combinedDevMapFormData.filter(x => x.id != null).map(x => x.id!));
 
     // Async calls for monthly/hourly pay grades
     (async () => {
@@ -4386,6 +4452,110 @@ const addCombinedDevMap = () => {
     ))
   )}
 </div>
+
+{/* ==========================
+    ATTENDANCE + TOKEN REGISTER (AT+TR) DEVICE MAPPING 
+    ========================== */}
+{hasMultiTypeDevices && (
+<div className="space-y-3 mt-6">
+  <div className="flex items-center justify-between">
+    <h3 className="text-lg font-semibold">Attendance + Token Register Device Mapping</h3>
+    <Button variant="outline" size="sm" type="button" onClick={addCombinedDevMapEntry}>
+      <Plus className="w-4 h-4 mr-1" /> Add AT+TR Device
+    </Button>
+  </div>
+
+  {combinedDevMapForm.length === 0 ? (
+    <div className="text-center py-6 text-gray-500 border border-gray-200 rounded-lg">
+      <Icon icon="mdi:devices" className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+      <p>No attendance + token register device mappings added yet</p>
+    </div>
+  ) : (
+    combinedDevMapForm.map((dm) => (
+      <div key={dm._localId} className="border border-gray-200 rounded-lg p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          {!editingRow && <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => removeCombinedDevMapEntry(dm._localId)}
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+          >
+            <X className="w-4 h-4" />
+          </Button>}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div ref={combinedDevRef} className="space-y-2 relative">
+            <Label>AT+TR Device</Label>
+            <Input
+              value={dm._devAutocomplete ?? dm.deviceName ?? ""}
+              onChange={(e) => {
+                const val = e.target.value;
+                updateCombinedDevMapEntry(dm._localId, "_devAutocomplete", val);
+                updateCombinedDevMapEntry(dm._localId, "deviceID", "");
+                runFetchCombinedDev(val);
+              }}
+              placeholder="Type attendance + token register device name…"
+              autoComplete="off"
+            />
+            {combinedDevList.length > 0 && (
+              <div className="absolute z-10 bg-white border rounded w-full shadow max-h-48 overflow-y-auto">
+                {combinedDevLoading && <div className="px-3 py-2 text-sm text-gray-500">Loading…</div>}
+                {combinedDevList.map((dv) => (
+                  <div
+                    key={dv.id}
+                    className="px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      updateCombinedDevMapEntry(dm._localId, "deviceID", String(dv.id));
+                      updateCombinedDevMapEntry(dm._localId, "deviceName", dv.deviceName ?? "");
+                      updateCombinedDevMapEntry(dm._localId, "_devAutocomplete", dv.deviceName ?? "");
+                      updateCombinedDevMapEntry(dm._localId, "deviceType", dv.deviceType ?? "AT+TR");
+                      setCombinedDevList([]);
+                    }}
+                  >
+                    {dv.deviceName ?? `#${dv.id}`}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label>Device Employee Code</Label>
+            <Input
+              value={dm.deviceEmpCode}
+              onChange={(e) =>
+                updateCombinedDevMapEntry(dm._localId, "deviceEmpCode", e.target.value)
+              }
+              placeholder="Device Employee Code"
+              autoComplete="off"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Auth Type</Label>
+            <select
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              value={dm.authType ?? ""}
+              onChange={(e) => updateCombinedDevMapEntry(dm._localId, "authType", e.target.value)}
+            >
+              <option value="">Select auth type</option>
+              {[
+                { value: "FACE", label: "Face ID" },
+                { value: "FINGER", label: "Fingerprint" },
+                { value: "PIN", label: "PIN / Password" },
+                { value: "CARD", label: "Card" },
+              ].map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+        </div>
+      </div>
+    ))
+  )}
+</div>
+)}
 
 {/* ==========================
     TOKEN VERIFIER DEVICE MAPPING 
