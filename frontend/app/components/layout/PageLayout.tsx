@@ -76,7 +76,12 @@ const REPORTS_PATHS = ["/attendance-reports", "/payroll-reports"];
 const CANTEEN_PATHS = ["/canteen", "/canteen/setup", "/canteen/reports"];
 const SETTINGS_PATHS = ["/import-attendance"];
 const ADMIN_PATHS = ["/system-users", "/backup-restore", "/system-settings"];
-const ALL_SECTION_PATHS = [...SETUP_PATHS, ...CONTRACTOR_MANAGEMENT_PATHS, ...EMPLOYEE_PATHS, ...PAYROLL_PATHS, ...SALARY_PATHS, ...PAYROLL_POLICY_PATHS, ...LEAVE_PATHS, ...LEAVE_MANAGEMENT_PATHS, ...ATTENDANCE_PATHS, ...REPORTS_PATHS, ...CANTEEN_PATHS, ...SETTINGS_PATHS];
+const CONTRACT_WORKFORCE_PATHS = [
+  "/contract-workforce/contract-employees",
+  "/contract-workforce/attendance-cards",
+  "/contract-workforce/attendee-mappings",
+];
+const ALL_SECTION_PATHS = [...SETUP_PATHS, ...CONTRACTOR_MANAGEMENT_PATHS, ...EMPLOYEE_PATHS, ...PAYROLL_PATHS, ...SALARY_PATHS, ...PAYROLL_POLICY_PATHS, ...LEAVE_PATHS, ...LEAVE_MANAGEMENT_PATHS, ...ATTENDANCE_PATHS, ...REPORTS_PATHS, ...CANTEEN_PATHS, ...SETTINGS_PATHS, ...CONTRACT_WORKFORCE_PATHS];
 
 export function PageLayout({ children }: PageLayoutProps) {
   const pathname = usePathname()
@@ -358,6 +363,7 @@ export function PageLayout({ children }: PageLayoutProps) {
     const reportsSectionActive = isSectionActiveForCompany(REPORTS_PATHS, companyId);
     const canteenSectionActive = isSectionActiveForCompany(CANTEEN_PATHS, companyId);
     const settingsSectionActive = isSectionActiveForCompany(SETTINGS_PATHS, companyId);
+    const contractWorkforceSectionActive = isSectionActiveForCompany(CONTRACT_WORKFORCE_PATHS, companyId);
     return (
       <div className="ml-2 border-l border-[#f0f0f0] pl-1">
 
@@ -401,6 +407,28 @@ export function PageLayout({ children }: PageLayoutProps) {
               <SidebarMenuSub className="ml-5 mt-1 space-y-0.5 border-l border-[#f0f0f0] pl-3">
                 <SidebarMenuSubItem><SidebarMenuSubButton asChild><Link onClick={onNav} href="/contractors" className={cn(sbSubRow, isActiveLink('/contractors', companyId) ? sbSubActive : sbSubIdle)}><span className="font-medium truncate" style={{ display: "block" }}>Contractors</span></Link></SidebarMenuSubButton></SidebarMenuSubItem>
                 <SidebarMenuSubItem><SidebarMenuSubButton asChild><Link onClick={onNav} href="/contractor-rates" className={cn(sbSubRow, isActiveLink('/contractor-rates', companyId) ? sbSubActive : sbSubIdle)}><span className="font-medium truncate" style={{ display: "block" }}>Contractor Rates</span></Link></SidebarMenuSubButton></SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+
+        {/* Contract Workforce */}
+        {(isSuperAdmin || isServiceProvider || isCompanyAdmin || isBranchAdmin) && (
+          <Collapsible open={openSections[k('contractWorkforce')]} onOpenChange={o => toggleSection(k('contractWorkforce'), o)}>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton size="lg" className={cn(sbMenuBtnReset, sbRow, "mx-0 justify-between", contractWorkforceSectionActive ? sbActive : cn(sbIdle, openSections[k('contractWorkforce')] && "font-semibold text-[#4f46e5]"))}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon icon="mdi:account-hard-hat" className={cn("w-5 h-5 shrink-0", contractWorkforceSectionActive ? "text-[#4f46e5]" : "text-gray-400")} />
+                  <span className="truncate font-semibold text-sm">Contract Workforce</span>
+                </span>
+                <Icon icon="mdi:chevron-down" className={cn("w-4 h-4 shrink-0 text-gray-500 transition-transform duration-300", openSections[k('contractWorkforce')] && "rotate-180")} />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub className="ml-5 mt-1 space-y-0.5 border-l border-[#f0f0f0] pl-3">
+                <SidebarMenuSubItem><SidebarMenuSubButton asChild><Link onClick={onNav} href="/contract-workforce/contract-employees" className={cn(sbSubRow, isActiveLink('/contract-workforce/contract-employees', companyId) ? sbSubActive : sbSubIdle)}><span className="font-medium truncate" style={{ display: "block" }}>Contract Employees</span></Link></SidebarMenuSubButton></SidebarMenuSubItem>
+                <SidebarMenuSubItem><SidebarMenuSubButton asChild><Link onClick={onNav} href="/contract-workforce/attendance-cards" className={cn(sbSubRow, isActiveLink('/contract-workforce/attendance-cards', companyId) ? sbSubActive : sbSubIdle)}><span className="font-medium truncate" style={{ display: "block" }}>Attendance Cards</span></Link></SidebarMenuSubButton></SidebarMenuSubItem>
+                <SidebarMenuSubItem><SidebarMenuSubButton asChild><Link onClick={onNav} href="/contract-workforce/attendee-mappings" className={cn(sbSubRow, isActiveLink('/contract-workforce/attendee-mappings', companyId) ? sbSubActive : sbSubIdle)}><span className="font-medium truncate" style={{ display: "block" }}>Attendee Mappings</span></Link></SidebarMenuSubButton></SidebarMenuSubItem>
               </SidebarMenuSub>
             </CollapsibleContent>
           </Collapsible>

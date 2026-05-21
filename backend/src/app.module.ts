@@ -58,6 +58,7 @@ import { EmployeeHolidayOverrideModule } from './employee-holiday-override/emplo
 import { EmployeeWeeklyOffModule } from './employee-weekly-off/employee-weekly-off.module';
 import { ImportAttendanceModule } from './import-attendance/import-attendance.module';
 import { ContractorPayoutModule } from './contractor-payout/contractor-payout.module';
+import { ContractWorkforceModule } from './contract-workforce/contract-workforce.module';
 
 
 @Module({
@@ -121,6 +122,7 @@ import { ContractorPayoutModule } from './contractor-payout/contractor-payout.mo
     EmployeeWeeklyOffModule,
     ImportAttendanceModule,
     ContractorPayoutModule,
+    ContractWorkforceModule,
   ],
   providers: [AuthService],
   controllers: [AuthController],

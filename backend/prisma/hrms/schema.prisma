@@ -153,6 +153,7 @@ model Branches {
   leaveApplicationRequest leaveApplicationRequest[]
   leavePolicy             leavePolicy[]
   leavePolicyHoliday      leavePolicyHoliday[]
+  contractEmployees       ContractEmployee[]
 }
 
 model Company {
@@ -218,6 +219,7 @@ model Company {
   leaveApplicationRequest        leaveApplicationRequest[]
   leavePolicy                    leavePolicy[]
   leavePolicyHoliday             leavePolicyHoliday[]
+  contractEmployees              ContractEmployee[]
 }
 
 model Contractors {
@@ -248,6 +250,7 @@ model Contractors {
   empContractor      EmpContractor[]     @relation("EmpContractorLink")
   contractorRateCards ContractorRateCard[]
   contractorPayouts  ContractorPayout[]
+  contractEmployees   ContractEmployee[]
 }
 
 model ContractorPayout {
@@ -363,6 +366,7 @@ model Devices {
   serviceProvider    ServiceProvider?     @relation(fields: [serviceProviderID], references: [id], onUpdate: NoAction)
   empDeviceMapping   EmpDeviceMapping[]
   tokenDeviceMapping TokenDeviceMapping[]
+  contractAttendanceLogs ContractAttendanceLog[]
 }
 
 model AttendanceLogs {
@@ -1765,4 +1769,110 @@ model EmployeeMemo {
   manageEmployee    ManageEmployee   @relation(fields: [employeeID], references: [id], onDelete: Cascade)
 
   @@index([employeeID])
+}
+
+// === Contract Workforce (Contract Employee / Cards / Attendee Mapping) ===
+
+model ContractEmployee {
+  id                Int           @id @default(autoincrement())
+  serviceProviderID Int?
+  companyID         Int?
+  branchesID        Int?
+  contractorID      Int?
+
+  employeeCode      String?       @db.VarChar(50)
+
+  firstName         String?       @db.VarChar(100)
+  lastName          String?       @db.VarChar(100)
+
+  mobileNo          String?       @db.VarChar(20)
+  email             String?       @db.VarChar(150)
+
+  idProofType       String?       @db.VarChar(50)
+  idNo              String?       @db.VarChar(100)
+
+  skill             String?       @db.VarChar(100)
+  remark            String?
+
+  wef               DateTime?     @db.Date
+
+  status            Boolean?      @default(true)
+
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  deletedAt         DateTime?
+
+  company           Company?      @relation(fields: [companyID], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  branches          Branches?     @relation(fields: [branchesID], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  contractor        Contractors?  @relation(fields: [contractorID], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  attendeeMappings  AttendeeMapping[]
+
+  @@index([companyID])
+  @@index([branchesID])
+  @@index([contractorID])
+}
+
+model AttendanceCard {
+  id               Int               @id @default(autoincrement())
+  cardNumber       String            @unique @db.VarChar(100)
+  cardType         String?           @db.VarChar(50)
+  attendeeType     String?           @db.VarChar(50)
+  status           Boolean?          @default(true)
+
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  deletedAt        DateTime?
+
+  attendeeMappings AttendeeMapping[]
+  contractAttendanceLogs ContractAttendanceLog[]
+}
+
+model AttendeeMapping {
+  id                 Int               @id @default(autoincrement())
+  contractEmployeeID Int?
+  cardID             Int?
+
+  attendeeType       String?           @db.VarChar(50)
+  fullName           String?           @db.VarChar(200)
+
+  mobileNo           String?           @db.VarChar(20)
+  email              String?           @db.VarChar(150)
+
+  idProofType        String?           @db.VarChar(50)
+  idNo               String?           @db.VarChar(100)
+
+  wef                DateTime?         @db.Date
+  isActive           Boolean?          @default(true)
+
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  deletedAt          DateTime?
+
+  contractEmployee   ContractEmployee? @relation(fields: [contractEmployeeID], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  attendanceCard     AttendanceCard?   @relation(fields: [cardID], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  contractAttendanceLogs ContractAttendanceLog[]
+
+  @@index([contractEmployeeID])
+  @@index([cardID])
+}
+
+model ContractAttendanceLog {
+  id                Int              @id @default(autoincrement())
+  attendeeMappingID Int?
+  cardID            Int?
+  punchTime         DateTime?        @db.Timestamp(6)
+  punchType         String?          @db.VarChar(20)
+  deviceID          Int?
+
+  createdAt         DateTime         @default(now())
+
+  attendeeMapping   AttendeeMapping? @relation(fields: [attendeeMappingID], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  attendanceCard    AttendanceCard?  @relation(fields: [cardID], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  device            Devices?         @relation(fields: [deviceID], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([attendeeMappingID])
+  @@index([cardID])
+  @@index([deviceID])
 }
